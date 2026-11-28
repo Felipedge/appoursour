@@ -14,6 +14,8 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 
     List<Producto> findByActivoTrueOrderByNombreComercialAsc();
 
+    List<Producto> findAllByOrderByNombreComercialAsc();
+
     Optional<Producto> findByIdProductoAndActivoTrue(Long idProducto);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -26,6 +26,19 @@ public class ProductoController {
         return productoService.listar();
     }
 
+    @GetMapping("/admin")
+    public List<ProductoResponse> listarTodos(@RequestHeader(Autorizacion.HEADER_ROL) String rol) {
+        Autorizacion.exigirAdmin(rol);
+        return productoService.listarTodos();
+    }
+
+    @PatchMapping("/{idProducto}/activar")
+    public ProductoResponse activar(@RequestHeader(Autorizacion.HEADER_ROL) String rol,
+                                    @PathVariable Long idProducto) {
+        Autorizacion.exigirAdmin(rol);
+        return productoService.activar(idProducto);
+    }
+
     @GetMapping("/{idProducto}")
     public ProductoResponse obtener(@PathVariable Long idProducto) {
         return productoService.obtener(idProducto);

@@ -96,6 +96,38 @@ class ProductoServiceTest {
                         .isEqualTo(HttpStatus.NOT_FOUND));
     }
 
+    @Test
+    void activarVuelveAMostrarUnProductoDadoDeBaja() {
+        Producto licor = producto(10L, "Licor de café", 0);
+        licor.setActivo(false);
+        when(productoRepository.findById(10L)).thenReturn(Optional.of(licor));
+
+        var respuesta = service.activar(10L);
+
+        assertThat(licor.getActivo()).isTrue();
+        assertThat(respuesta.activo()).isTrue();
+    }
+
+    @Test
+    void activarUnProductoQueNoExisteResponde404() {
+        when(productoRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.activar(99L))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                        .isEqualTo(HttpStatus.NOT_FOUND));
+    }
+
+    @Test
+    void listarTodosIncluyeLosInactivos() {
+        Producto gin = producto(5L, "Gin", 70);
+        Producto licor = producto(10L, "Licor de café", 0);
+        licor.setActivo(false);
+        when(productoRepository.findAllByOrderByNombreComercialAsc()).thenReturn(List.of(gin, licor));
+
+        assertThat(service.listarTodos()).extracting(r -> r.activo()).containsExactly(true, false);
+    }
+
     private static Producto producto(Long id, String nombre, int stock) {
         Producto p = new Producto(nombre, null, new BigDecimal("1000"), stock);
         ReflectionTestUtils.setField(p, "idProducto", id);

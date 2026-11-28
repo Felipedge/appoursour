@@ -30,6 +30,21 @@ public class ProductoService {
                 .map(ProductoResponse::desde)
                 .toList();
     }
+    @Transactional(readOnly = true)
+    public List<ProductoResponse> listarTodos() {
+        return productoRepository.findAllByOrderByNombreComercialAsc().stream()
+                .map(ProductoResponse::desde)
+                .toList();
+    }
+
+    @Transactional
+    public ProductoResponse activar(Long idProducto) {
+        Producto producto = productoRepository.findById(idProducto)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Producto no encontrado"));
+        producto.setActivo(true);
+        return ProductoResponse.desde(producto);
+    }
+
     @Transactional
     public ProductoResponse actualizar(Long idProducto, ProductoRequest req) {
         Producto producto = buscarActivo(idProducto);

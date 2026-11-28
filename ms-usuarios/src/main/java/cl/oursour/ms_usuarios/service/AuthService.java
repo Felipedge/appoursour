@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Locale;
 
 @Service
@@ -61,6 +62,13 @@ public class AuthService {
         return usuarioRepository.findById(idUsuario)
                 .map(AuthResponse.DatosUsuario::desde)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
+    }
+
+    @Transactional(readOnly = true)
+    public List<AuthResponse.DatosUsuario> listarUsuarios() {
+        return usuarioRepository.findAllByOrderByIdUsuarioAsc().stream()
+                .map(AuthResponse.DatosUsuario::desde)
+                .toList();
     }
 
     private static String normalizarEmail(String email) {
