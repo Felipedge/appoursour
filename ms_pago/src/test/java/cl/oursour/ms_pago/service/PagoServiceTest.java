@@ -71,6 +71,23 @@ class PagoServiceTest {
     }
 
     @Test
+    void reintentoTrasRechazoActualizaElMismoPago() {
+        when(pedidoClient.obtener(6L, TOKEN))
+                .thenReturn(new PedidoRemoto(6L, 2L, new BigDecimal("19970"), "PAGO_RECHAZADO"));
+        Pago rechazado = pago(5L, 6L);
+        rechazado.setEstado(EstadoPago.RECHAZADO);
+        when(repository.findByIdPedido(6L)).thenReturn(Optional.of(rechazado));
+        when(repository.save(any(Pago.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PagoResponse r = service.procesarPago(new PagoRequest(6L, "DEBITO", "4111111111111111"), 2L, TOKEN);
+
+        // Mismo registro (id_pedido es UNIQUE en el script oficial), ahora aprobado
+        assertThat(r.idPago()).isEqualTo(5L);
+        assertThat(r.estado()).isEqualTo(EstadoPago.APROBADO);
+        assertThat(r.metodo()).isEqualTo("DEBITO");
+    }
+
+    @Test
     void pedidoDeOtroUsuarioDa403() {
         pedidoPendiente();
 

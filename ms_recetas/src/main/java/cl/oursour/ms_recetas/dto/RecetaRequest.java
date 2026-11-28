@@ -3,6 +3,7 @@ package cl.oursour.ms_recetas.dto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
@@ -14,6 +15,7 @@ public record RecetaRequest(
         String titulo,
 
         @NotBlank(message = "El tipo es obligatorio")
+        @Pattern(regexp = "COCTEL|MOCKTAIL", message = "El tipo debe ser COCTEL o MOCKTAIL")
         String tipo,
 
         @NotBlank(message = "Los pasos de preparación son obligatorios")

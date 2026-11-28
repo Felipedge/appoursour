@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 
@@ -63,11 +64,13 @@ public class PagoService {
        
         pedidoClient.registrarResultado(req.idPedido(), aprobado);
 
-        Pago pago = new Pago();
+        // Un pedido tiene un solo pago: si se reintenta tras un rechazo, se actualiza el mismo registro
+        Pago pago = repository.findByIdPedido(req.idPedido()).orElseGet(Pago::new);
         pago.setIdPedido(req.idPedido());
         pago.setMonto(pedido.montoTotal());
         pago.setMetodo(req.metodo());
         pago.setEstado(aprobado ? EstadoPago.APROBADO : EstadoPago.RECHAZADO);
+        pago.setFechaPago(LocalDateTime.now());
         return PagoResponse.desde(repository.save(pago));
     }
 

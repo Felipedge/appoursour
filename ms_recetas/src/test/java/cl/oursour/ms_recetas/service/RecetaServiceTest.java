@@ -115,7 +115,7 @@ class RecetaServiceTest {
 
     @Test
     void ingredienteRepetidoEnLaRecetaDa400() {
-        RecetaRequest req = new RecetaRequest("Doble pisco", "SOUR", "Batir", null,
+        RecetaRequest req = new RecetaRequest("Doble pisco", "COCTEL", "Batir", null,
                 List.of(new DetalleRequest(1L, "1 oz"), new DetalleRequest(1L, "2 oz")));
 
         assertThatThrownBy(() -> service.guardar(req))
@@ -131,7 +131,7 @@ class RecetaServiceTest {
         when(ingredienteService.validarIngrediente(3L)).thenReturn(true);
         when(repository.save(any(Receta.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        service.actualizar(1L, new RecetaRequest("Pisco Sour", "SOUR", "Batir", null,
+        service.actualizar(1L, new RecetaRequest("Pisco Sour", "COCTEL", "Batir", null,
                 List.of(new DetalleRequest(1L, "3 oz"), new DetalleRequest(3L, "1 clara"))));
 
         assertThat(r.getDetalles()).extracting(DetalleReceta::getIdIngrediente).containsExactly(1L, 3L);
@@ -153,7 +153,7 @@ class RecetaServiceTest {
         Receta r = new Receta();
         r.setIdReceta(id);
         r.setTitulo(titulo);
-        r.setTipo("SOUR");
+        r.setTipo("COCTEL");
         for (Long idIngrediente : ingredientes) {
             DetalleReceta d = new DetalleReceta();
             d.setIdIngrediente(idIngrediente);
