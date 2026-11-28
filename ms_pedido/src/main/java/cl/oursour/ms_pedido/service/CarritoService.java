@@ -32,7 +32,7 @@ public class CarritoService {
         return buscarDelUsuario(userId).map(CarritoResponse::desde).orElseGet(() -> CarritoResponse.vacio(userId));
     }
 
-    
+    @Transactional
     public CarritoResponse agregarProducto(Long userId, ProductoCarritoRequest req) {
         validarProductoDisponible(req.idProducto());
 
