@@ -1,61 +1,85 @@
 package cl.oursour.ms_pago.service;
 
+import cl.oursour.ms_pago.client.PedidoClient;
+import cl.oursour.ms_pago.dto.PagoRequest;
+import cl.oursour.ms_pago.dto.PagoResponse;
+import cl.oursour.ms_pago.dto.PedidoRemoto;
+import cl.oursour.ms_pago.model.EstadoPago;
 import cl.oursour.ms_pago.model.Pago;
 import cl.oursour.ms_pago.repository.PagoRepository;
+import cl.oursour.ms_pago.security.Autorizacion;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class PagoService {
 
-    private static final String PEDIDO_VALIDAR_URL = "http://localhost:8085/pedidos/validar/";
+    private static final Set<String> ESTADOS_PAGABLES = Set.of("PENDIENTE_PAGO", "PAGO_RECHAZADO");
+    private static final String SUFIJO_RECHAZO = "0000";
 
     private final PagoRepository repository;
+    private final PedidoClient pedidoClient;
 
-    private final RestTemplate restTemplate;
-
-    PagoService(PagoRepository repository, RestTemplate restTemplate) {
+    PagoService(PagoRepository repository, PedidoClient pedidoClient) {
         this.repository = repository;
-        this.restTemplate = restTemplate;
+        this.pedidoClient = pedidoClient;
     }
 
-    public List<Pago> listarPagos() {
-        return repository.findAll();
+    
+    public List<PagoResponse> listarPagos(String rol, String authorization) {
+        List<Pago> pagos = Autorizacion.esAdmin(rol)
+                ? repository.findAll()
+                : repository.findByIdPedidoIn(pedidoClient.misPedidos(authorization).stream()
+                        .map(PedidoRemoto::idPedido).toList());
+        return pagos.stream().map(PagoResponse::desde).toList();
     }
 
-     public Optional<Pago> buscarPorId(Long id) {
-        return repository.findById(id);
-    }
-
-    public Pago procesarPago(Pago pago) {
-        if (pago.getIdPedido() == null || pago.getIdPedido() <= 0) {
-            throw new IllegalArgumentException("idPedido es obligatorio");
+    public PagoResponse buscarPorId(Long id, String rol, String authorization) {
+        Pago pago = buscarPago(id);
+        if (!Autorizacion.esAdmin(rol)) {
+            pedidoClient.obtener(pago.getIdPedido(), authorization);
         }
-        if (pago.getMonto() <= 0) {
-            throw new IllegalArgumentException("monto debe ser mayor que 0");
+        return PagoResponse.desde(pago);
+    }
+
+    public PagoResponse procesarPago(PagoRequest req, Long userId, String authorization) {
+        PedidoRemoto pedido = pedidoClient.obtener(req.idPedido(), authorization);
+
+        if (!userId.equals(pedido.idUsuario())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "El pedido no pertenece al usuario");
+        }
+        if (!ESTADOS_PAGABLES.contains(pedido.estado())
+                || repository.existsByIdPedidoAndEstado(req.idPedido(), EstadoPago.APROBADO)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El pedido no está pendiente de pago (estado: " + pedido.estado() + ")");
         }
 
-        validarPedido(pago.getIdPedido());
+        boolean aprobado = !req.numeroTarjeta().endsWith(SUFIJO_RECHAZO);
 
-        return repository.save(pago);
+       
+        pedidoClient.registrarResultado(req.idPedido(), aprobado);
+
+        // Un pedido tiene un solo pago: si se reintenta tras un rechazo, se actualiza el mismo registro
+        Pago pago = repository.findByIdPedido(req.idPedido()).orElseGet(Pago::new);
+        pago.setIdPedido(req.idPedido());
+        pago.setMonto(pedido.montoTotal());
+        pago.setMetodo(req.metodo());
+        pago.setEstado(aprobado ? EstadoPago.APROBADO : EstadoPago.RECHAZADO);
+        pago.setFechaPago(LocalDateTime.now());
+        return PagoResponse.desde(repository.save(pago));
     }
 
     public void eliminar(Long id) {
-        repository.deleteById(id);
+        repository.delete(buscarPago(id));
     }
 
-    private void validarPedido(Long idPedido) {
-        try {
-            Boolean existe = restTemplate.getForObject(PEDIDO_VALIDAR_URL + idPedido, Boolean.class);
-            if (!Boolean.TRUE.equals(existe)) {
-                throw new IllegalArgumentException("Pedido no existe: " + idPedido);
-            }
-        } catch (RestClientException e) {
-            throw new IllegalArgumentException("Servicio de pedidos no disponible: " + e.getMessage());
-        }
+    private Pago buscarPago(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pago no encontrado"));
     }
 }

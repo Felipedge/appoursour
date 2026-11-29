@@ -1,16 +1,16 @@
 package cl.oursour.ms_pedido.controller;
 
-import cl.oursour.ms_pedido.model.Carrito;
-import cl.oursour.ms_pedido.model.CarritoProducto;
+import cl.oursour.ms_pedido.dto.CantidadRequest;
+import cl.oursour.ms_pedido.dto.CarritoResponse;
+import cl.oursour.ms_pedido.dto.ProductoCarritoRequest;
+import cl.oursour.ms_pedido.security.Autorizacion;
 import cl.oursour.ms_pedido.service.CarritoService;
-import org.springframework.http.ResponseEntity;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.Optional;
 
 @RestController
-@RequestMapping("/carritos")
+@RequestMapping("/api/carrito")
 public class CarritoController {
 
     private final CarritoService service;
@@ -20,58 +20,31 @@ public class CarritoController {
     }
 
     @GetMapping
-    public List<Carrito> listar() {
-        return service.listar();
+    public CarritoResponse obtener(@RequestHeader(Autorizacion.HEADER_USUARIO) Long userId) {
+        return service.obtener(userId);
     }
 
-    @GetMapping("/{id}")
-    public Optional<Carrito> obtener(@PathVariable Long id) {
-        return service.obtener(id);
+    @PostMapping("/productos")
+    public CarritoResponse agregarProducto(@RequestHeader(Autorizacion.HEADER_USUARIO) Long userId,
+                                           @Valid @RequestBody ProductoCarritoRequest req) {
+        return service.agregarProducto(userId, req);
     }
 
-    @PostMapping
-    public ResponseEntity<?> crear(@RequestBody Carrito carrito) {
-        try {
-            return ResponseEntity.ok(service.crearCarrito(carrito));
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.badRequest().body(ex.getMessage());
-        }
+    @PatchMapping("/productos/{idProducto}")
+    public CarritoResponse cambiarCantidad(@RequestHeader(Autorizacion.HEADER_USUARIO) Long userId,
+                                           @PathVariable Long idProducto,
+                                           @Valid @RequestBody CantidadRequest req) {
+        return service.cambiarCantidad(userId, idProducto, req.cantidad());
     }
 
-    @PostMapping("/{id}/productos")
-    public ResponseEntity<?> agregarProducto(@PathVariable Long id, @RequestBody CarritoProducto producto) {
-        try {
-            return ResponseEntity.ok(service.agregarProducto(id, producto));
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.badRequest().body(ex.getMessage());
-        }
+    @DeleteMapping("/productos/{idProducto}")
+    public CarritoResponse eliminarProducto(@RequestHeader(Autorizacion.HEADER_USUARIO) Long userId,
+                                            @PathVariable Long idProducto) {
+        return service.eliminarProducto(userId, idProducto);
     }
 
-    @PatchMapping("/{id}/productos/{idDetalle}")
-    public ResponseEntity<?> cambiarCantidad(@PathVariable Long id, @PathVariable Long idDetalle,
-                                             @RequestBody CarritoProducto producto) {
-        try {
-            return ResponseEntity.ok(service.cambiarCantidad(id, idDetalle, producto.getCantidad()));
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.badRequest().body(ex.getMessage());
-        }
-    }
-
-    @DeleteMapping("/{id}/productos/{idDetalle}")
-    public ResponseEntity<?> eliminarProducto(@PathVariable Long id, @PathVariable Long idDetalle) {
-        try {
-            return ResponseEntity.ok(service.eliminarProducto(id, idDetalle));
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.badRequest().body(ex.getMessage());
-        }
-    }
-
-    @DeleteMapping("/{id}/productos")
-    public ResponseEntity<?> vaciar(@PathVariable Long id) {
-        try {
-            return ResponseEntity.ok(service.vaciar(id));
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.badRequest().body(ex.getMessage());
-        }
+    @DeleteMapping
+    public CarritoResponse vaciar(@RequestHeader(Autorizacion.HEADER_USUARIO) Long userId) {
+        return service.vaciar(userId);
     }
 }

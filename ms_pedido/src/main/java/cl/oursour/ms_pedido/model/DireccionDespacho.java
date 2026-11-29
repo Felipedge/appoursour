@@ -6,14 +6,14 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-@Entity 
+@Entity
 @Table(name = "direccion_despacho")
 public class DireccionDespacho {
-    @Id 
+    @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idDireccion;
 
-    // Usuario dueño de la dirección: vive en MS-Usuario, aquí solo se guarda el id
+    
     private Long idUsuario;
 
     private String calle;
@@ -80,5 +80,5 @@ public class DireccionDespacho {
     public void setReferencia(String referencia) {
         this.referencia = referencia;
     }
-    
+
 }

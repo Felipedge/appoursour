@@ -1,37 +1,26 @@
--- Esquema de db_recetas (ms_recetas)
--- Se ejecuta en cada arranque (spring.sql.init.mode=always), por eso usa IF NOT EXISTS.
--- id_producto apunta a ms_catalogo (otra base): no lleva FOREIGN KEY, solo índice.
-
 CREATE TABLE IF NOT EXISTS ingrediente (
-    id_ingrediente  BIGINT        NOT NULL AUTO_INCREMENT,
-    nombre          VARCHAR(100)  NOT NULL,
-    -- DESTILADO, LICOR, FRUTA, JUGO, MIXER, OUR_SOUR, OTRO
-    categoria       VARCHAR(30)   NOT NULL,
-    -- Solo para ingredientes OUR_SOUR
+    id_ingrediente  BIGINT AUTO_INCREMENT PRIMARY KEY,
+    nombre          VARCHAR(100) NOT NULL,
+    categoria       VARCHAR(50)  NOT NULL,
     id_producto     BIGINT,
-    PRIMARY KEY (id_ingrediente),
-    UNIQUE KEY uk_ingrediente_nombre (nombre),
-    INDEX idx_ingrediente_producto (id_producto)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    CONSTRAINT ingrediente_categoria_ck CHECK (categoria IN
+        ('DESTILADO', 'LICOR', 'FRUTA', 'JUGO', 'MIXER', 'OUR_SOUR', 'OTRO'))
+);
 
 CREATE TABLE IF NOT EXISTS receta (
-    id_receta          BIGINT        NOT NULL AUTO_INCREMENT,
-    titulo             VARCHAR(150)  NOT NULL,
-    tipo               VARCHAR(50),
-    pasos_preparacion  TEXT,
+    id_receta          BIGINT AUTO_INCREMENT PRIMARY KEY,
+    titulo             VARCHAR(150) NOT NULL,
+    tipo               VARCHAR(20)  NOT NULL DEFAULT 'COCTEL',
+    pasos_preparacion  TEXT         NOT NULL,
     id_producto        BIGINT,
-    PRIMARY KEY (id_receta),
-    INDEX idx_receta_producto (id_producto)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    CONSTRAINT receta_tipo_ck CHECK (tipo IN ('COCTEL', 'MOCKTAIL'))
+);
 
 CREATE TABLE IF NOT EXISTS receta_ingrediente (
-    id_detalle      BIGINT       NOT NULL AUTO_INCREMENT,
-    id_receta       BIGINT       NOT NULL,
-    id_ingrediente  BIGINT       NOT NULL,
+    id_receta       BIGINT NOT NULL,
+    id_ingrediente  BIGINT NOT NULL,
     dosificacion    VARCHAR(50),
-    PRIMARY KEY (id_detalle),
-    CONSTRAINT fk_receta_ingrediente_receta FOREIGN KEY (id_receta)
-        REFERENCES receta (id_receta) ON DELETE CASCADE,
-    CONSTRAINT fk_receta_ingrediente_ingrediente FOREIGN KEY (id_ingrediente)
-        REFERENCES ingrediente (id_ingrediente)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    PRIMARY KEY (id_receta, id_ingrediente),
+    CONSTRAINT rec_ing_receta_fk FOREIGN KEY (id_receta) REFERENCES receta (id_receta) ON DELETE CASCADE,
+    CONSTRAINT rec_ing_ingrediente_fk FOREIGN KEY (id_ingrediente) REFERENCES ingrediente (id_ingrediente)
+);
